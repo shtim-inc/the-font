@@ -26,7 +26,7 @@ FOOT = 'דוזר'      # letters that stand on one leg: the vowels are centred o
 LINE = dict(ב=.5, ה=.5, ט=.5, ך=.44, כ=.5, ל=.43, מ=.5, ם=.5, ס=.5, ק=.55)   # dagesh and vowel in one line, at this share of the letter's body from its left end; in ת the line is where its dagesh stands
 AT = {**LINE, 'ג': .55}   # the vowels' place under the letters whose weight isn't in their middle; under every other letter the middle
 FIRST = ['yetiv', 'dexi']                 # these stand to the right of the vowel, every other taam and the meteg to its left
-LEFT = {'pashta', 'segolta', 'zarqahlp', 'tsinor', 'telishaqetana'}; RIGHT = {'telishagedola', 'gereshmuqdam'}   # taamim said by their place: at the end of the word, or at its beginning
+LEFT = {'pashta', 'segolta', 'tsinor', 'telishaqetana'}; RIGHT = {'telishagedola', 'gereshmuqdam'}   # taamim said by their place: at the end of the word, or at its beginning
 PAIR = [('patax', 'xiriq'), ('qamats', 'xiriq'), ('patax', 'sheva'), ('qamats', 'sheva'), ('sheva', 'xiriq')]
 ODD = [tuple(x.split()) for x in '''qamats qamats qamats qamats/qamats qamats qamats/qamats qamats qamats qamats qamats qamats/sheva sheva sheva/patax qamats meteg/dexi segol munax/segol segol sheva tipxa atnax
 qamats qamats qamats qamats qamats/patax qamats atnax/dexi munax/segol segol meteg/xiriq xiriq tsere/qamats qamats sheva/patax patax patax/xatafpatax xatafpatax xatafpatax/patax patax xiriq/patax qamats xatafpatax merkhakefula
