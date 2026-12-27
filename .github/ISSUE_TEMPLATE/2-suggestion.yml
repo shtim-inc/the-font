@@ -1,0 +1,16 @@
+name: I have a suggestion
+description: A letter, a mark, a sign that is missing, the spacing.
+labels: [suggestion]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you change?
+      description: This page is public, so leave out anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: A picture, or how a good printed book does it, helps most. A picture is for looking at only; we don't copy other fonts.

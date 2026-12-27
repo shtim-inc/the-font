@@ -1,0 +1,23 @@
+name: Something looks wrong
+description: A mark in the wrong place, letters that touch, a word that comes out badly.
+labels: [problem]
+body:
+  - type: input
+    id: word
+    attributes:
+      label: The word or letters
+      description: Typed out, so that we can try it.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What looks wrong?
+      description: A picture helps most. This page is public, so leave out anything private.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where did you see it?
+      description: For example Word on Windows, Pages on a Mac, a website on an iPhone. And the version of the font, if you know it.

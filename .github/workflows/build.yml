@@ -1,0 +1,37 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths: ['source/**', 'fonts/**', '.github/workflows/build.yml']
+  pull_request:
+    paths: ['source/**', 'fonts/**', '.github/workflows/build.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python3 -m pip install -r source/requirements.txt
+      - run: bash source/build.sh
+      - name: What is different from the version in fonts/
+        run: python3 source/compare.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: bash source/checks.sh
+      - run: python3 source/specimen.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fonts
+          path: |
+            source/out/*.ttf
+            source/out/*.woff2
+            specimen.png
+          retention-days: 30
