@@ -26,11 +26,13 @@ def key(C, m, miss):
   s = tuple(sorted(m)); K = index(C).get(s)
   if K is None and miss is not None: miss[tuple(m)] += 1
   return K or key(C, m[:-1], None)
+def build_key(f, ab): return key(f.A, tuple('tsinor' if n == 'zarqahlp' else n for n in ab), None)
 IDX = {}
 def index(C):
   if id(C) not in IDX: IDX[id(C)] = {tuple(sorted(k)): k for k in C}
   return IDX[id(C)]
 if __name__ == '__main__':
   miss = collections.Counter(); f = pickle.load(open('run/Regular.pkl', 'rb')); L = {t: units(f, t, miss)[0] for t in data.letters()}; P = {(L[a], L[b]) for a, b in data.pairs()}
+  P |= {(a, (b, e, build_key(f, ab))) for a, (b, e, ab) in P if 'zarqahlp' in ab}   # at a word's end U+0598 is set as a zarka
   print(len(set(L.values())), 'letters with marks', len(P), 'pairs', sum(miss.values()), 'missed', miss.most_common(40))
   pickle.dump(sorted(P), open('run/units.pkl', 'wb'))

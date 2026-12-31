@@ -45,8 +45,8 @@ def setw(cl):   # -> for each letter group: [(glyph, x, y)]
   return o
 low = [(n, gl[n].yMin) for n in order if n.startswith('tag.') and gl[n].yMin < 1000]; print('tags that run down into their letter:', low or 'none')
 need = 88; bad = []; near = collections.Counter(); nd = 0
-for c in one:   # a letter and its own marks: true distances
-  o = setw([c])[0]; P = [affinity.translate(s, x, y) for n, x, y in o for s in parts(n)]; nd += any(n == '.notdef' for n, _, _ in o)
+for c, after in [(c, []) for c in one] + [(c, ['ה']) for c in one if '\u0598' in c]:   # a letter and its own marks: true distances
+  o = setw([c] + after)[0]; P = [affinity.translate(s, x, y) for n, x, y in o for s in parts(n)]; nd += any(n == '.notdef' for n, _, _ in o)
   if len(P) > 1:
     m = min(P[i].distance(P[j]) for i in range(len(P)) for j in range(i)); near[int(m // 10 * 10)] += 1; m < 55 and bad.append((round(m), c, [n for n, _, _ in o]))
 print(path, 'taggim' if TG else '', len(one), 'letters with marks; nearest', sorted(near.items())[:8], 'missing glyphs', nd, round(time.time() - t0), 's')
@@ -61,8 +61,8 @@ many = 0
 for name, seq in (('pairs', two), ('threes', three)):
   if S is not None: seq = seq[S::4]
   B = []
-  for q in seq:
-    o = setw(q); g = gap(o[0], o[-1], need / 2)
+  for q in seq + ([(*q, 'ה') for q in seq if '\u0598' in q[1]] if name == 'pairs' else []):   # U+0598 has another place inside a word than at its end
+    o = setw(q); g = gap(o[0], o[-1 if name == 'threes' else 1], need / 2)
     if g < -4: B.append((round(g), ''.join(q)))
   many += len(B); B.sort(); print(' ', name, len(seq), 'nearer than', need, ':', len(B), B[:14], round(time.time() - t0), 's', flush=True)
 if nd or len(bad) > 16 or many > 3: sys.exit('something touches that did not in 4.130')   # what is left there are slips in the texts, and a shin dot on a letter that has none

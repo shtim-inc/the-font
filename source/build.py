@@ -26,7 +26,7 @@ FOOT = 'דוזר'      # letters that stand on one leg: the vowels are centred o
 LINE = dict(ב=.5, ה=.5, ט=.5, ך=.44, כ=.5, ל=.43, מ=.5, ם=.5, ס=.5, ק=.55)   # dagesh and vowel in one line, at this share of the letter's body from its left end; in ת the line is where its dagesh stands
 AT = {**LINE, 'ג': .55}   # the vowels' place under the letters whose weight isn't in their middle; under every other letter the middle
 FIRST = ['yetiv', 'dexi']                 # these stand to the right of the vowel, every other taam and the meteg to its left
-LEFT = {'pashta', 'segolta', 'zarqahlp', 'tsinor', 'telishaqetana'}; RIGHT = {'telishagedola', 'gereshmuqdam'}   # taamim said by their place: at the end of the word, or at its beginning
+LEFT = {'pashta', 'segolta', 'tsinor', 'telishaqetana'}; RIGHT = {'telishagedola', 'gereshmuqdam'}   # taamim said by their place: at the end of the word, or at its beginning (U+0598, zarqahlp, stands over the middle of its letter; on a word's last letter it is a zarka typed with the other code, and make.py turns it into tsinor)
 PAIR = [('patax', 'xiriq'), ('qamats', 'xiriq'), ('patax', 'sheva'), ('qamats', 'sheva'), ('sheva', 'xiriq')]
 ODD = [tuple(x.split()) for x in '''qamats qamats qamats qamats/qamats qamats qamats/qamats qamats qamats qamats qamats qamats/sheva sheva sheva/patax qamats meteg/dexi segol munax/segol segol sheva tipxa atnax
 qamats qamats qamats qamats qamats/patax qamats atnax/dexi munax/segol segol meteg/xiriq xiriq tsere/qamats qamats sheva/patax patax patax/xatafpatax xatafpatax xatafpatax/patax patax xiriq/patax qamats xatafpatax merkhakefula
@@ -140,7 +140,8 @@ class Font:
     C |= set(ODD); self.C = {}
     for names in sorted(C, key=lambda t: (len(t), t)):
       row, S = self.row(names, self.S, self.p['own'] + (26 if len(names) < 3 else -4)); b = S.bounds; vv = [sh(self.S[n], x, 0).bounds for n, x in row if n in V]
-      if vv: b = vv[0] if tuple(n for n in names if n in V) in PAIR else unary_union([shapely.box(*q) for q in vv]).bounds   # the vowel stands in the middle and a taam beside it; of a pair the first (the second is the vowel of a missing letter)
+      if not vv and names[0] in FIRST and len(names) > 1: vv = [sh(self.S[n], x, 0).bounds for n, x in row[1:]]; b = unary_union([shapely.box(*q) for q in vv]).bounds   # a dechi or yetiv beside a meteg: the meteg stands in the middle
+      elif vv: b = vv[0] if tuple(n for n in names if n in V) in PAIR else unary_union([shapely.box(*q) for q in vv]).bounds   # the vowel stands in the middle and a taam beside it; of a pair the first (the second is the vowel of a missing letter)
       m = round((b[0] + b[2]) / 2); self.C[names] = dict(parts=[(n, x - m, 0) for n, x in row], ink=sh(S, -m, 0))
     # places: from under the middle of the letter outwards
     self.under = {}; T = {n: many(self.S[n], GX, GX * 0) for n in BELOW}
@@ -149,8 +150,9 @@ class Font:
       prepare(s); zone = s.intersection(Polygon([(-99, -900), (3000, -900), (3000, 300), (-99, 300)]))
       far = {n: shapely.distance(zone, T[n]) for n in BELOW}; need = 60 if c == 'ק' and self.style == 'Bold' else 84 if c in 'ךןףץק' else 88
       for names, k in self.C.items():
+        t = k['ink'].bounds; go = max(cx + self.beside(names[0]), self.W[c] - t[2]) if len(names) == 1 and names[0] in FIRST else cx   # with no vowel to stand beside, a dechi or yetiv still stands to the right, at the letter's edge; in the middle it would read as a tarcha or a mahpakh
         X = np.arange(cx - 900, cx + 901, 4); D = np.min([np.interp(X + dx, GX, far[n]) for n, dx, _ in k['parts']], 0)
-        Z = (X - cx) ** 2 + np.where(D < need, 1e9 + (need - D) * 1e8, 0); self.under[c, names] = int(X[Z.argmin()])
+        Z = (X - go) ** 2 + np.where(D < need, 1e9 + (need - D) * 1e8, 0); self.under[c, names] = int(X[Z.argmin()])
     # a kuf's leg reaches down among the marks: where vowel and taam don't both fit beside it, the vowel stays in the middle and what follows it goes to the leg's other side
     self.Q = {}; c = 'ק'; s = self.SL[c]; need = 84; cx = self.mid[c]; prepare(s); D = {n: shapely.distance(s, T[n]) for n in BELOW}
     for names, k in self.C.items():
@@ -160,11 +162,12 @@ class Font:
       if hu > cx + 60 and abs(self.under[c, names] - hu) < 60: continue
       x = next(x for x in range(200, -900, -2) if all(np.interp(x + dx, GX, D[n]) >= need for n, dx in row) and x + b[0] < 140)
       self.Q[names] = dict(parts=[(n, dx, 0) for n, dx, _ in self.C[head]['parts']] + [(n, dx + x - hu, 0) for n, dx in row], ink=unary_union([self.C[head]['ink'], sh(S, x - hu, 0)])); self.under[c, names] = hu
+  def beside(self, n): return round(sum(affinity.translate(self.S[n], self.C[n, 'xiriq']['parts'][0][1], 0).bounds[::2]) / 2)   # how far from the vowel's middle this taam stands when the vowel is a single dot
   def marks(self, c, names): return self.Q[names] if c == 'ק' and names in self.Q else self.C[names]
   def above(self):
     C = set((n,) for n in ABOVE); order = {n: i for i, n in enumerate(['telishagedola', 'gereshmuqdam', 'pazer', 'qarneypara', 'gereshacc', 'gershayimacc', 'revia', 'zaqefqatan', 'zaqefgadol', 'shalshelet', 'iluy', 'ole', 'qadma', 'rafe', 'jsvarika', 'upperdot', 'masoracircle', 'dotnosp', 'dieresisnosp', 'ringnosp', 'zarqahlp', 'tsinor', 'segolta', 'pashta', 'telishaqetana'])}
     for a, b in itertools.combinations([n for n in ABOVE if n not in ('dotnosp', 'dieresisnosp', 'ringnosp')], 2): C.add(tuple(sorted((a, b), key=order.get)))
-    C.add(('gereshmuqdam', 'revia', 'rafe')); C.add(('upperdot', 'upperdot')); C.add(('rafe', 'rafe')); C.add(('pazer', 'revia', 'zarqahlp')); self.A = {}
+    C.add(('gereshmuqdam', 'revia', 'rafe')); C.add(('upperdot', 'upperdot')); C.add(('rafe', 'rafe')); C.add(('pazer', 'revia', 'zarqahlp')); C.add(('pazer', 'revia', 'tsinor')); self.A = {}
     for names in sorted(C, key=lambda t: (len(t), t)):
       row, S = self.row(names, self.S, self.p['own']); b = S.bounds; m = round((b[0] + b[2]) / 2); self.A[names] = dict(parts=[(n, x - m, 0) for n, x in row], ink=sh(S, -m, 0))
     p = self.p; r = self.w['D'] / 2; self.over = {}; done = {}; T = {n: many(self.S[n], GX, GX * 0) for n in ABOVE}

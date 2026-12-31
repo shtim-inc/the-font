@@ -3,7 +3,7 @@ import sys, pickle, itertools, collections, math, time, unicodedata
 import numpy as np
 from fontTools.fontBuilder import FontBuilder; from fontTools.ttLib import newTable, TTFont; from fontTools.pens.ttGlyphPen import TTGlyphPointPen; from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 import build, latin, marks as MK, look, pen
-st, out = sys.argv[1:3]; HEB = '--hebrew-only' in sys.argv; TAG = '--taggim' in sys.argv; VER = '4.130'; DATE = 3880828800   # of this version, in seconds since 1904: 23 Dec 2026, so that the same drawings always give the same file
+st, out = sys.argv[1:3]; HEB = '--hebrew-only' in sys.argv; TAG = '--taggim' in sys.argv; VER = '4.140'; DATE = 3881520000   # of this version, in seconds since 1904: 31 Dec 2026, so that the same drawings always give the same file
 f = pickle.load(open(f'run/{st}.pkl', 'rb')); f.sign(); R = pickle.load(open(f'run/{st}-rooms.pkl', 'rb')); SB = build.SB; UP = f.p['rise']; N = build.NAME
 G = collections.OrderedDict(); A = {}; cmap = {}
 def put(n, cs, w): 
@@ -90,7 +90,8 @@ r += [(1, f'sub {n} xolamxfv by {have[b["c"], tuple(sorted(b["set"] + ["xolam"])
 F.append('lookup INSIDE { lookupflag MarkAttachmentType @IN;\n' + '\n'.join(x for _, x in sorted(r, key=lambda t: (-t[0], t[1]))) + '\n} INSIDE;')
 twice = ' '.join(f'sub {n} {z} by {n};' for n, b in f.B.items() for z in ('dagesh', 'xolam', 'shindot', 'sindot') if z in b['set'] or z == 'dagesh' and 'dageshxazaq' in b['set']) + ' ' + ' '.join(f'sub {n} dageshxazaq by {n.replace("dagesh", "dageshxazaq")};' for n, b in f.B.items() if 'dagesh' in b['set'])   # the same dot written twice counts once, and a chazak after a dagesh is a chazak
 for i in '123': F.append(f'lookup TWICE{i} {{ lookupflag MarkAttachmentType @IN; {twice} }} TWICE{i};')
-F.append('feature ccmp { lookup SPLIT; lookup KAF; lookup JOINBELOW; lookup JOINABOVE; lookup KUF; lookup INSIDE; lookup TWICE1; lookup TWICE2; lookup TWICE3; } ccmp;')
+ends = ' '.join(list(f.B) + [n for n in G if n.endswith('.wide')]); F.append(f"lookup ZARKA {{ lookupflag MarkAttachmentType @ABOVE; ignore sub zarqahlp' [{ends}], zarqahlp' @ABOVE [{ends}]; sub zarqahlp' by tsinor; }} ZARKA;")   # U+0598 with no letter after it in the word: some texts type the zarka at a word's end this way
+F.append('feature ccmp { lookup SPLIT; lookup KAF; lookup ZARKA; lookup JOINBELOW; lookup JOINABOVE; lookup KUF; lookup INSIDE; lookup TWICE1; lookup TWICE2; lookup TWICE3; } ccmp;')
 F.append('lookup TAGGIM { ' + ' '.join(f'sub {b} by {b}.tg;' for b in f.B) + ' } TAGGIM;'); F.append('feature ss06 { featureNames { name "Taggim"; name 1 "Taggim"; }; lookup TAGGIM; } ss06;')
 if TAG: F.append('feature ccmp { lookup TAGGIM; } ccmp;')
 # spacing

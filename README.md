@@ -1,6 +1,6 @@
 # The Font by Shtim
 
-A Hebrew text font with nekudot, taamim and taggim, Regular and Bold. Free for any use. Version 4.130.
+A Hebrew text font with nekudot, taamim and taggim, Regular and Bold. Free for any use. Version 4.140.
 
 ![The letters of the font, with taggim, with nekudot and taamim, and in Bold](specimen.png)
 
